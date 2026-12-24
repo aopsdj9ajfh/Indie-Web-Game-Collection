@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单角色 · 左右移动 + 空格跳跃</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="game-wrapper">
+    <!-- 开始界面（覆盖在画布上方） -->
+    <div id="startOverlay" class="overlay">
+        <!-- 左侧占位（让中间菜单真正居中） -->
+        <div class="start-spacer"></div>
+
+        <!-- 中间：标题 + 四个模式按钮 -->
+        <div class="start-center">
+            <h1 class="game-title">决战汪星</h1>
+            <div class="menu-list">
+                <button id="levelModeBtn" class="menu-btn wide">关卡模式</button>
+                <button id="endlessBtn" class="menu-btn wide">无尽模式</button>
+                <button id="achievementBtn" class="menu-btn wide">成就系统</button>
+                <button id="helpBtn" class="menu-btn wide">游戏说明</button>
+                <button id="bagBtn" class="menu-btn wide">背包</button>
+            </div>
+        </div>
+
+        <!-- 右侧：缩小版角色预览 + 换肤 -->
+        <div class="start-right">
+            <div class="skin-preview">
+                <canvas id="skinPreview" width="150" height="150"></canvas>
+            </div>
+            <div class="skin-controls">
+                <button id="skinBtn" class="menu-btn small">换肤</button>
+                <span id="skinName" class="skin-name">默认配色</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关卡选择界面（默认隐藏，两章左右切换） -->
+    <div id="levelOverlay" class="overlay hidden">
+        <div class="chapter-bar">
+            <button id="prevChapterBtn" class="menu-btn small">◀ 上一章</button>
+            <h2 class="overlay-title" id="chapterTitle">第一章 · 汪星草原</h2>
+            <button id="nextChapterBtn" class="menu-btn small">下一章 ▶</button>
+        </div>
+
+        <!-- 第一章关卡列表 -->
+        <div class="level-list" id="chapter1Levels">
+            <div class="level-card" id="level1Card">
+                <div class="level-name">关卡一：初入汪星</div>
+                <div class="level-desc">普通狗围殴 · 击杀 100 条普通狗过关</div>
+                <button id="enterLevel1Btn" class="menu-btn small">进入</button>
+            </div>
+            <div class="level-card" id="level2Card">
+                <div class="level-name">关卡二：狼族入侵</div>
+                <div class="level-desc">普通狗与银狼混合 · 击杀 100 只银狼过关</div>
+                <button id="enterLevel2Btn" class="menu-btn small">进入</button>
+            </div>
+            <div class="level-card" id="level3Card">
+                <div class="level-name">关卡三：汪汪魔法</div>
+                <div class="level-desc">普通狗与魔法狗混合 · 击杀 100 只魔法狗过关</div>
+                <button id="enterLevel3Btn" class="menu-btn small">进入</button>
+            </div>
+            <div class="level-card" id="level4Card">
+                <div class="level-name">关卡四：狼王复仇（BOSS）</div>
+                <div class="level-desc">击杀飞天狼王 · 躲避扑击与落雨</div>
+                <button id="enterLevel4Btn" class="menu-btn small">进入</button>
+            </div>
+        </div>
+
+        <!-- 第二章关卡列表（默认隐藏） -->
+        <div class="level-list hidden" id="chapter2Levels">
+            <div class="level-card" id="level5Card">
+                <div class="level-name">关卡一：汪星沙漠</div>
+                <div class="level-desc">沙狗出没 · 击杀 100 只沙狗过关</div>
+                <button id="enterLevel5Btn" class="menu-btn small">进入</button>
+            </div>
+        </div>
+
+        <button id="backToStartBtn" class="menu-btn small">返回</button>
+    </div>
+
+    <!-- 暂停/菜单层，与 levelOverlay 平级 -->
+    <div id="pauseOverlay" class="overlay hidden">
+        <h2 class="overlay-title">游戏暂停</h2>
+        <div class="overlay-buttons">
+            <button id="resumeBtn" class="menu-btn">继续游戏</button>
+            <button id="backToMainBtn" class="menu-btn">返回主菜单</button>
+        </div>
+    </div>
+
+    <!-- 成就系统 -->
+    <div id="achievementOverlay" class="overlay hidden">
+        <h2 class="overlay-title">成就系统</h2>
+        <div class="achieve-list" id="achieveList"></div>
+        <button id="achieveBackBtn" class="menu-btn small">返回</button>
+    </div>
+
+    <!-- 游戏说明 -->
+    <div id="helpOverlay" class="overlay hidden">
+        <h2 class="overlay-title">游戏说明</h2>
+        <div class="help-text">
+            <p>←/A 左移　→/D 右移　空格 跳跃　J 攻击</p>
+            <p>击杀敌人获得经验，升级后三选一卡牌强化。</p>
+            <p>普通狗 10 分 / 3 血；银狼 25 分 / 5 血 / 伤害 2；魔法狗 15 分 / 3 血 / 远程星星弹伤害 1。</p>
+            <p>无尽模式：每击杀 50 只，敌人生命 ×1.2；30 杀后出现银狼，60 杀后出现魔法狗。</p>
+            <p>魔法狗会停在远处凝聚紫色星星并射击，子弹可用跳跃躲开。</p>
+        </div>
+        <button id="helpBackBtn" class="menu-btn small">返回</button>
+    </div>
+
+     <!-- 背包 / 人物面板 -->
+    <div id="bagOverlay" class="overlay hidden">
+        <h2 class="overlay-title">背包与装备</h2>
+        <div class="bag-layout">
+            <!-- 左：角色预览 -->
+            <div class="bag-preview">
+                <canvas id="bagPreview" width="200" height="200"></canvas>
+            </div>
+            <!-- 右：信息区 -->
+            <div class="bag-info">
+                <div class="bag-coins">汪星币：<span id="coinsDisplay">0</span></div>
+                <div class="bag-section">
+                    <div class="bag-section-title">装备（游戏外）</div>
+                    <div class="bag-row">
+                        <button class="menu-btn small" id="equipWeaponBtn">武器</button>
+                        <span id="weaponName" class="bag-equip-name">木棍（基础）</span>
+                    </div>
+                    <div class="bag-row">
+                        <button class="menu-btn small" id="equipArmorBtn">盔甲</button>
+                        <span id="armorName" class="bag-equip-name">无</span>
+                    </div>
+                </div>
+                <div class="bag-section">
+                    <div class="bag-section-title">药水（游戏内使用）</div>
+                    <div class="bag-row">
+                        <button class="menu-btn small" id="useHealBtn">治疗药水</button>
+                        <span id="healCount" class="bag-equip-name">×0</span>
+                    </div>
+                    <div class="bag-row">
+                        <button class="menu-btn small" id="useRageBtn">狂暴药水</button>
+                        <span id="rageCount" class="bag-equip-name">×0</span>
+                    </div>
+                </div>
+                <div class="bag-section" id="shopSection">
+                    <div class="bag-section-title">商城</div>
+                    <button class="menu-btn small" id="buyHealBtn">治疗药水 50</button>
+                    <button class="menu-btn small" id="buyRageBtn">狂暴药水 50</button>
+                    <button class="menu-btn small" id="buyIronStickBtn">铁棍 200</button>
+                    <button class="menu-btn small" id="buySilverStickBtn">银棍 500</button>
+                    <button class="menu-btn small" id="buyGodStickBtn">千钧棒 1000</button>
+                    <button class="menu-btn small" id="buyWoodArmorBtn">木制盔甲 80</button>
+                    <button class="menu-btn small" id="buyIronArmorBtn">铁制盔甲 250</button>
+                    <button class="menu-btn small" id="buyGoldArmorBtn">汪星金甲 600</button>
+                </div>
+            </div>
+        </div>
+        <button id="bagCloseBtn" class="menu-btn small">关闭</button>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div class="controls">
+        <div class="keys">
+            <span class="key">← 左</span>
+            <span class="key">→ 右</span>
+            <span class="key">␣ 空格跳跃</span>
+            <span class="key">J 攻击</span>
+        </div>
+        <div class="hint">🏃 左右移动 · 狗靠近会撕咬 · 击杀得分</div>
+        <button class="reset-btn" id="bagBtnInGame">背包</button>
+        <button class="reset-btn" id="menuBtn">菜单</button>
+        <button class="reset-btn" id="resetBtn">重置游戏</button>
+    </div>
+</div>
+
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+
+</body>
+</html>

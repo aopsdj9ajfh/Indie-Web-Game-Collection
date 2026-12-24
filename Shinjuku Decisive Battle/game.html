@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>五条悟 vs 宿傩 · 决战</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(45deg, #0b0f1a, #1a1f2e);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Arial', 'Hiragino Sans', 'Segoe UI', sans-serif;
+    }
+    .game-wrapper {
+      background: #0e0e1a;
+      padding: 20px 20px 25px;
+      border-radius: 42px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.8), 0 0 0 2px #2e2b4a inset;
+    }
+    canvas {
+      display: block;
+      width: 800px;
+      height: 600px;
+      border-radius: 28px;
+      box-shadow: 0 0 0 4px #21212e, 0 18px 35px #00000080;
+      cursor: crosshair;
+    }
+    .info-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 12px 8px 0;
+      color: #ddd8ff;
+      text-shadow: 0 0 10px #6a4eff;
+      font-weight: bold;
+    }
+    .hp-bar {
+      display: flex;
+      gap: 24px;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+    }
+    .skill-badge {
+      display: flex;
+      gap: 24px;
+      background: #1b1b2b;
+      padding: 8px 24px;
+      border-radius: 60px;
+      box-shadow: 0 0 15px #302b6b;
+    }
+    .skill-badge span {
+      color: #b9b0ff;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    .restart-btn {
+      background: #302b5a;
+      border: none;
+      color: white;
+      font-weight: bold;
+      font-size: 1rem;
+      padding: 8px 28px;
+      border-radius: 50px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0d0b1a, 0 8px 20px #5f4eff;
+      transition: all 0.05s linear;
+    }
+    .restart-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 #0d0b1a, 0 8px 20px #5f4eff;
+    }
+    .virtual-controls {
+      display: none;
+      margin-top: 14px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 0 6px;
+    }
+    .virtual-controls.active {
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 3px;
+    }
+    .dpad button,
+    .action-btns button {
+      background: #241f3d;
+      border: 2px solid #6a4eff;
+      color: #ddd8ff;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      box-shadow: 0 4px 0 #0d0b1a;
+      touch-action: none;
+      user-select: none;
+    }
+    .dpad button:active,
+    .action-btns button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0d0b1a;
+      background: #4a3fa8;
+    }
+    .dpad .empty {
+      visibility: hidden;
+    }
+    .action-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 40px);
+      gap: 5px;
+    }
+    .action-btns button {
+      font-size: 12px;
+      padding: 2px;
+    }
+    @media (max-height: 500px) {
+      .virtual-controls {
+        margin-top: 6px;
+        gap: 6px;
+      }
+      .dpad {
+        grid-template-columns: repeat(3, 36px);
+        grid-template-rows: repeat(3, 36px);
+      }
+      .action-btns {
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(2, 34px);
+      }
+      .action-btns button {
+        font-size: 11px;
+      }
+    }
+    .toggle-controls-btn {
+      background: #1b1b2b;
+      border: 1px solid #6a4eff;
+      color: #b9b0ff;
+      border-radius: 30px;
+      padding: 6px 16px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0b0f1aee;
+      color: #ddd8ff;
+      z-index: 99;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.2rem;
+      text-align: center;
+      padding: 20px;
+    }
+    @media (orientation: portrait) and (max-width: 700px) {
+      .rotate-hint { display: none; }
+    }
+    @media (orientation: landscape), (min-width: 701px) {
+      .rotate-hint { display: none !important; }
+    }
+    /* 手机小屏全屏浮层模式（横竖屏通用） */
+    @media (max-width: 900px), (max-height: 600px) {
+      body {
+        padding: 0;
+        overflow: hidden;
+        background: #000;
+      }
+      .game-wrapper {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background: #05050a;
+        display: flex;
+        flex-direction: column;
+      }
+      canvas {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        aspect-ratio: auto;
+        object-fit: contain;
+        object-position: center center;
+        border-radius: 0;
+        box-shadow: none;
+        background: #03030a;
+      }
+      .info-panel {
+        position: fixed;
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        z-index: 20;
+        margin: 0;
+        pointer-events: none;
+        background: transparent;
+        text-shadow: 0 1px 4px #000, 0 0 10px #6a4eff;
+      }
+      .info-panel button {
+        pointer-events: auto;
+      }
+      .hp-bar {
+        font-size: 1rem;
+        gap: 10px;
+      }
+      .skill-badge {
+        background: rgba(20, 20, 38, 0.55);
+        backdrop-filter: blur(4px);
+        padding: 4px 10px;
+        gap: 8px;
+      }
+      .skill-badge span {
+        font-size: 0.75rem;
+      }
+      .restart-btn {
+        padding: 5px 14px;
+        font-size: 0.8rem;
+      }
+      .virtual-controls.active {
+        position: fixed;
+        inset: 0;
+        display: block;
+        pointer-events: none;
+        margin: 0;
+        padding: 0;
+        z-index: 30;
+        background: transparent;
+      }
+      .dpad {
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(3, 46px);
+        gap: 4px;
+        pointer-events: none;
+        opacity: 0.72;
+      }
+      .dpad button {
+        pointer-events: auto;
+        background: rgba(36, 31, 61, 0.45);
+        border: 2px solid rgba(140, 120, 255, 0.75);
+        color: #efeaff;
+        font-size: 18px;
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+      }
+      .dpad .empty {
+        visibility: hidden;
+      }
+      .action-btns {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(2, 40px);
+        gap: 5px;
+        pointer-events: none;
+        opacity: 0.72;
+      }
+      .action-btns button {
+        pointer-events: auto;
+        background: rgba(36, 31, 61, 0.45);
+        border: 2px solid rgba(140, 120, 255, 0.75);
+        color: #efeaff;
+        font-size: 12px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+      }
+      .dpad button:active,
+      .action-btns button:active {
+        transform: scale(0.94);
+        background: rgba(120, 100, 255, 0.75);
+        box-shadow: 0 0 12px #8f7dff;
+      }
+      .rotate-hint {
+        display: none !important;
+      }
+    }
+    /* 竖屏小屏虚拟按键更紧凑 */
+    @media (orientation: portrait) and (max-width: 700px) {
+      .dpad {
+        grid-template-columns: repeat(3, 40px);
+        grid-template-rows: repeat(3, 40px);
+        gap: 3px;
+        left: 10px;
+        bottom: 10px;
+      }
+      .dpad button {
+        font-size: 16px;
+      }
+      .action-btns {
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(2, 38px);
+        gap: 4px;
+        right: 10px;
+        bottom: 10px;
+      }
+      .action-btns button {
+        font-size: 11px;
+      }
+      .info-panel {
+        font-size: 0.8rem;
+      }
+      .hp-bar {
+        font-size: 0.9rem;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game-wrapper">
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <div class="info-panel">
+    <div class="hp-bar">
+      <span>五条悟 ❤️ <span id="gojoHpDisplay">100</span></span>
+      <span>宿傩 👹 <span id="sukunaHpDisplay">100</span></span>
+    </div>
+    <div class="skill-badge">
+      <span>🔵 苍 (近)</span>
+      <span>🔴 赫 (远)</span>
+      <span>🟣 虚式茈 (合)</span>
+    </div>
+    <button class="restart-btn" id="restartButton">战斗再开</button>
+  </div>
+  <div class="virtual-controls" id="virtualControls">
+    <div class="dpad">
+      <div class="empty"></div>
+      <button data-key="w">↑</button>
+      <div class="empty"></div>
+      <button data-key="a">←</button>
+      <div class="empty"></div>
+      <button data-key="d">→</button>
+      <div class="empty"></div>
+      <button data-key="s">↓</button>
+      <div class="empty"></div>
+    </div>
+    <div class="action-btns">
+      <button data-key="j">苍</button>
+      <button data-key="k">赫</button>
+      <button data-key="l">茈</button>
+      <button data-key="u">领域</button>
+      <button data-key="shift">瞬移</button>
+    </div>
+  </div>
+</div>
+<div class="rotate-hint" id="rotateHint">请横屏游玩</div>
+<script>
+  (function() {
+    const canvas = document.getElementById('gameCanvas');
+    canvas.style.imageRendering = 'auto';
+    const ctx = canvas.getContext('2d');
+
+    // 显示血量
+    const gojoHpSpan = document.getElementById('gojoHpDisplay');
+    const sukunaHpSpan = document.getElementById('sukunaHpDisplay');
+
+    // ----- 游戏尺寸常量 -----
+    const CW = 800, CH = 600;
+
+    // ----- 玩家(五条悟) -----
+    const gojo = {
+      x: 400, y: 300,
+      r: 24,
+      speed: 4.8,
+      hp: 320,
+      maxHp: 320,
+      invincibleTimer: 0,
+      invincibleDuration: 35,
+      regenTimer: 0,             // 反转术式恢复计时
+      teleportCooldown: 0,       // 瞬移冷却
+      domainCooldown: 0,         // 无量空处冷却
+      domainActive: false,
+      domainTimer: 0,
+      facingX: 1,
+      facingY: 0,
+      walkTimer: 0,
+      moving: false,
+    };
+
+    // ----- 宿傩 (Boss) 两阶段 -----
+    const sukuna = {
+      x: 700, y: 300,
+      r: 40,
+      hp: 600,
+      maxHp: 600,
+      phase: 1,
+      attackCooldown: 0,
+      attackInterval: 40,
+      slashDamage: 9,
+      mahoragaTimer: 0,
+      mahoragaX: 0, mahoragaY: 0,
+      mahoragaActive: false,
+      regenTimer: 0,
+      domainActive: false,
+      domainTimer: 0,
+      slashPrecision: 1.0,
+      slashSpeedBonus: 0,
+      mahoragaAdapt: { blue: 0, red: 0, purple: 0 }, // 适应计数
+      mahoragaHealTimer: 0,
+    };
+    sukuna.deathSlashDone = false;
+
+    // ----- 动态实体 -----
+    let slashes = [];              // 线形斩击 { x1, y1, x2, y2, width, damage, life, maxLife }
+    let blueOrbs = [];            // 苍：向前轰击的大蓝球 { x, y, radius, vx, vy, life, maxLife, damage, type: 'blue' }
+    let redOrbs = [];            // 赫：快速小红球 { x, y, radius, vx, vy, life, maxLife, damage, type: 'red' }
+    let purpleOrbs = [];         // 虚式茈：巨型紫色球 { x, y, radius, vx, vy, life, maxLife, damage, type: 'purple' }
+
+    // 技能冷却 (帧数)
+    let blueCooldown = 0;
+    let redCooldown = 0;
+    let purpleCooldown = 0;
+    const BLUE_CD_MAX = 45;       // 苍冷却
+    const RED_CD_MAX = 30;        // 赫冷却（更快）
+    const PURPLE_CD_MAX = 150;    // 虚式茈冷却最久
+    const TELEPORT_CD_MAX = 90;
+    const GOJO_DOMAIN_CD_MAX = 420;
+    const SUKUNA_DOMAIN_CD_MAX = 480;
+
+    let bigSlashes = [];       // 巨型空间斩 { x1,y1,x2,y2,width,damage,life,maxLife }
+    let domainRings = [];      // 领域动画环
+
+    // 键盘状态
+    const keys = {
+      ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+      w: false, a: false, s: false, d: false,
+      shift: false, u: false, j: false, k: false, l: false,
+    };
+
+    // 游戏状态
+    let gameActive = true;
+    let gameOver = false;           // true: 显示结束画面
+    let winner = null;             // 'gojo' 或 'sukuna'
+    let introText = '你才是挑战者。';
+    let introTextTimer = 120; // 开场显示约2秒
+    let frameCount = 0;
+
+    // ----- 辅助函数：距离 -----
+    function distance(x1, y1, x2, y2) {
+      return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    // ----- 重置游戏 (新战斗) -----
+    function resetGame() {
+      // 重置五条悟
+      gojo.x = 400; gojo.y = 300;
+      gojo.hp = gojo.maxHp;
+      gojo.invincibleTimer = 0;
+      gojo.regenTimer = 0;
+      gojo.teleportCooldown = 0;
+      gojo.domainCooldown = 0;
+      gojo.domainActive = false;
+      gojo.domainTimer = 0;
+      gojo.facingX = 1;
+      gojo.facingY = 0;
+      gojo.walkTimer = 0;
+      gojo.moving = false;
+
+      // 重置宿傩
+      sukuna.x = 700; sukuna.y = 300;
+      sukuna.phase = 1;
+      sukuna.maxHp = 600;
+      sukuna.hp = sukuna.maxHp;
+      sukuna.deathSlashDone = false;
+      sukuna.r = 40;
+      sukuna.attackInterval = 40;
+      sukuna.slashDamage = 9;
+      sukuna.attackCooldown = 0;
+      sukuna.mahoragaTimer = 0;
+      sukuna.mahoragaActive = false;
+      sukuna.mahoragaX = 0;
+      sukuna.mahoragaY = 0;
+      sukuna.regenTimer = 0;
+      sukuna.domainActive = false;
+      sukuna.domainTimer = 0;
+      sukuna.slashPrecision = 1.0;
+      sukuna.slashSpeedBonus = 0;
+      sukuna.mahoragaAdapt = { blue: 0, red: 0, purple: 0 };
+      sukuna.mahoragaHealTimer = 0;
+      sukuna.stunnedByGojoDomain = false;
+      // 清空所有实体
+      slashes = [];
+      blueOrbs = [];
+      redOrbs = [];
+      purpleOrbs = [];
+      bigSlashes = [];
+      domainRings = [];
+
+      // 重置冷却
+      blueCooldown = 0;
+      redCooldown = 0;
+      purpleCooldown = 0;
+
+      // 重置键盘状态 (避免卡方向)
+      for (let k in keys) keys[k] = false;
+
+      // 重置游戏状态
+      gameActive = true;
+      gameOver = false;
+      winner = null;
+      frameCount = 0;
+      introText = '你才是挑战者。';
+      introTextTimer = 120;
+
+      // 更新UI血量
+      updateHpDisplay();
+    }
+
+    // 更新血量显示
+    function updateHpDisplay() {
+      gojoHpSpan.textContent = Math.max(0, Math.floor(gojo.hp));
+      sukunaHpSpan.textContent = Math.max(0, Math.floor(sukuna.hp));
+    }
+
+    // ----- 生成斩击：竖直瞬间斩 + 横向弧形飞快斩 -----
+    function spawnSlashes() {
+      if (!gameActive || gameOver) return;
+      if (sukuna.hp <= 0) return;
+      if (sukuna.stunnedByGojoDomain) return;
+      if (sukuna.domainActive && !sukuna.domainOwner) {
+        // 在宿傩领域内五条即使不被打也持续受压
+      }
+
+      let verticalCount = 1;
+      let arcCount = 1;
+      if (sukuna.phase === 1 && sukuna.hp < 300) { verticalCount = 2; arcCount = 1; }
+      if (sukuna.phase === 2) { verticalCount = 2; arcCount = 2; }
+      if (sukuna.domainActive) { verticalCount += 2; arcCount += 2; }
+
+      // 竖直瞬间斩（随机出现在五条附近或前方）
+      for (let i = 0; i < verticalCount; i++) {
+        const vx = Math.min(CW - 30, Math.max(30, gojo.x + (Math.random() - 0.5) * 220));
+        slashes.push({
+          type: 'vertical',
+          x: vx,
+          y1: 30,
+          y2: CH - 30,
+          width: 8 + Math.random() * 5,
+          damage: sukuna.slashDamage,
+          life: 8,
+          maxLife: 8,
+          fast: sukuna.domainActive,
+        });
+      }
+
+      // 横向 1/3 弧形飞快斩（从宿傩前方发出，飞向五条方向）
+      for (let i = 0; i < arcCount; i++) {
+        const angleToGojo = Math.atan2(gojo.y - sukuna.y, gojo.x - sukuna.x);
+        const offsetAngle = angleToGojo + (Math.random() - 0.5) * 0.35 / sukuna.slashPrecision;
+        const len = 180 + Math.random() * 80;
+        const startX = sukuna.x + Math.cos(offsetAngle) * 40;
+        const startY = sukuna.y + Math.sin(offsetAngle) * 40;
+        const speed = (10 + Math.random() * 4 + (sukuna.domainActive ? 5 : 0));
+        slashes.push({
+          type: 'arc',
+          x1: startX, y1: startY,
+          x2: startX + Math.cos(offsetAngle) * len,
+          y2: startY + Math.sin(offsetAngle) * len,
+          cx: startX + Math.cos(offsetAngle) * len * 0.5 + Math.cos(offsetAngle + Math.PI / 2) * 50,
+          cy: startY + Math.sin(offsetAngle) * len * 0.5 + Math.sin(offsetAngle + Math.PI / 2) * 50,
+          vx: Math.cos(offsetAngle) * speed,
+          vy: Math.sin(offsetAngle) * speed,
+          width: 12 + Math.random() * 6,
+          damage: sukuna.slashDamage + 3,
+          life: 18,
+          maxLife: 18,
+          fast: sukuna.domainActive,
+        });
+      }
+    }
+
+    // ----- 巨型空间斩（转阶段/临死） -----
+    function spawnBigSlash() {
+      const angle = Math.atan2(gojo.y - sukuna.y, gojo.x - sukuna.x);
+      const len = 760;
+      const x1 = sukuna.x - Math.cos(angle) * len * 0.2;
+      const y1 = sukuna.y - Math.sin(angle) * len * 0.2;
+      const x2 = x1 + Math.cos(angle) * len;
+      const y2 = y1 + Math.sin(angle) * len;
+      bigSlashes.push({
+        x1, y1, x2, y2,
+        width: 46,
+        damage: 38,
+        life: 20,
+        maxLife: 20,
+      });
+    }
+
+    // ----- 释放技能 (根据按键) -----
+    function handleSkills() {
+      if (!gameActive || gameOver) return;
+
+      // 瞬移 (Shift)
+      if (keys['shift'] && gojo.teleportCooldown <= 0) {
+        let tnx = gojo.facingX;
+        let tny = gojo.facingY;
+        if (Math.hypot(tnx, tny) < 0.1) {
+          const dx = sukuna.x - gojo.x;
+          const dy = sukuna.y - gojo.y;
+          const dl = Math.hypot(dx, dy) || 1;
+          tnx = dx / dl;
+          tny = dy / dl;
+        }
+        const tx = Math.min(CW - gojo.r, Math.max(gojo.r, gojo.x + tnx * 180));
+        const ty = Math.min(CH - gojo.r, Math.max(gojo.r, gojo.y + tny * 180));
+        domainRings.push({ x: gojo.x, y: gojo.y, r: 8, maxR: 60, life: 14, maxLife: 14, color: '#8fd0ff' });
+        gojo.x = tx;
+        gojo.y = ty;
+        gojo.teleportCooldown = TELEPORT_CD_MAX;
+        gojo.invincibleTimer = Math.max(gojo.invincibleTimer, 28);
+      }
+
+      // 无量空处 (U)
+      if (keys['u'] && gojo.domainCooldown <= 0 && !gojo.domainActive) {
+        gojo.domainActive = true;
+        gojo.domainTimer = 150;
+        gojo.domainCooldown = GOJO_DOMAIN_CD_MAX;
+        domainRings.push({ x: gojo.x, y: gojo.y, r: 10, maxR: 330, life: 40, maxLife: 40, color: '#bfe4ff' });
+        sukuna.attackCooldown = 110; // 僵住对手
+      }
+
+      // 苍 (蓝色) - 近距离，稍大范围，按 J 或 鼠标左键(通过键盘) 但我们用键盘 J
+      if (keys['j'] && blueCooldown <= 0) {
+        blueOrbs.push({
+          x: gojo.x,
+          y: gojo.y,
+          radius: 70,               // 稍大
+          life: 18,
+          maxLife: 18,
+          damage: 14,
+          type: 'blue'
+        });
+        blueCooldown = BLUE_CD_MAX;
+      }
+
+      // 赫 (红色) - 较远距离，按 K
+      if (keys['k'] && redCooldown <= 0) {
+        redOrbs.push({
+          x: gojo.x,
+          y: gojo.y,
+          radius: 50,               // 稍远? 这里用较远判定，伤害范围小一点但射程远
+          life: 20,
+          maxLife: 20,
+          damage: 16,
+          type: 'red',
+          // 额外属性：远距离攻击，实际上我们通过碰撞半径判断，但是红色给稍远距离 -> 我们可以放一个偏移，或者直接在宿傩位置制造
+          // 为了体现“远”，红色赫在宿傩周围生成？但描述“红色赫(稍远)” 我们解释为可以在远距离引爆。所以直接在宿傩附近生成爆炸。
+          // 修改生成逻辑：在宿傩周围随机位置生成红赫
+        });
+        redCooldown = RED_CD_MAX;
+      }
+
+      // 虚式茈 (合并) - 按 L 或 空格
+      if ((keys['l'] || keys[' ']) && purpleCooldown <= 0) {
+        // 虚式茈：在宿傩位置生成大型爆炸，或追踪？这里直接在宿傩位置生成
+        purpleOrbs.push({
+          x: sukuna.x,
+          y: sukuna.y,
+          radius: 90,
+          life: 22,
+          maxLife: 22,
+          damage: 28,
+          type: 'purple'
+        });
+        purpleCooldown = PURPLE_CD_MAX;
+      }
+    }
+
+      // 重写 handleSkills：苍/赫/虚式茈均为向前飞行弹道
+      handleSkills = function() {
+      if (!gameActive || gameOver) return;
+      
+      // 瞬移 Shift
+      if (keys['shift'] && gojo.teleportCooldown <= 0) {
+        // 瞬移朝向：朝角色当前朝向或朝向宿傩
+        // 技能沿五条悟当前朝向发射（若无朝向则朝向宿傩）
+        let nx = gojo.facingX;
+        let ny = gojo.facingY;
+        if (Math.hypot(nx, ny) < 0.1) {
+            const dx = sukuna.x - gojo.x;
+            const dy = sukuna.y - gojo.y;
+            const dl = Math.hypot(dx, dy) || 1;
+            nx = dx / dl;
+            ny = dy / dl;
+        }
+        // 朝向前方瞬移 180 像素，保留场边界
+        const tx = Math.min(CW - gojo.r, Math.max(gojo.r, gojo.x + nx * 180));
+        const ty = Math.min(CH - gojo.r, Math.max(gojo.r, gojo.y + ny * 180));
+        // 只在原位置留下一个残影圆环
+        domainRings.push({ x: gojo.x, y: gojo.y, r: 8, maxR: 60, life: 14, maxLife: 14, color: '#8fd0ff' });
+        gojo.x = tx;
+        gojo.y = ty;
+        gojo.teleportCooldown = TELEPORT_CD_MAX;
+        // 强化无敌帧：提供 28 帧的无敌躲避窗口
+        gojo.invincibleTimer = Math.max(gojo.invincibleTimer, 28);
+      }
+
+
+      // 无量空处 U
+      if (keys['u'] && gojo.domainCooldown <= 0 && !gojo.domainActive) {
+        gojo.domainActive = true;
+        gojo.domainTimer = 160;
+        gojo.domainCooldown = GOJO_DOMAIN_CD_MAX;
+        domainRings.push({ x: gojo.x, y: gojo.y, r: 10, maxR: 340, life: 40, maxLife: 40, color: '#bfe4ff' });
+        sukuna.attackCooldown = 120;
+        sukuna.domainActive = false;
+        sukuna.domainTimer = 0;
+        sukuna.stunnedByGojoDomain = true;
+      }
+      const dirX = sukuna.x - gojo.x;
+      const dirY = sukuna.y - gojo.y;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const nx = dirX / len;
+      const ny = dirY / len;
+
+      // 蓝色苍：体型稍大，移动速度稍慢
+      if (keys['j'] && blueCooldown <= 0) {
+        blueOrbs.push({
+          x: gojo.x + nx * 30,
+          y: gojo.y + ny * 30,
+          radius: 34,
+          vx: nx * 6.2,
+          vy: ny * 6.2,
+          life: 70,
+          maxLife: 70,
+          damage: 14,
+          type: 'blue'
+        });
+        blueCooldown = BLUE_CD_MAX;
+      }
+
+      // 红色赫：红色小球，速度快，伤害比苍高
+      if (keys['k'] && redCooldown <= 0) {
+        redOrbs.push({
+          x: gojo.x + nx * 30,
+          y: gojo.y + ny * 30,
+          radius: 18,
+          vx: nx * 12.5,
+          vy: ny * 12.5,
+          life: 55,
+          maxLife: 55,
+          damage: 18,
+          type: 'red'
+        });
+        redCooldown = RED_CD_MAX;
+      }
+
+      // 虚式茈：紫色大球，体积最大，移动最快，伤害最高，冷却最久
+      if ((keys['l'] || keys[' ']) && purpleCooldown <= 0) {
+        purpleOrbs.push({
+          x: gojo.x + nx * 30,
+          y: gojo.y + ny * 30,
+          radius: 52,
+          vx: nx * 15.5,
+          vy: ny * 15.5,
+          life: 60,
+          maxLife: 60,
+          damage: 30,
+          type: 'purple'
+        });
+        purpleCooldown = PURPLE_CD_MAX;
+      }
+    };
+
+    // ----- 更新游戏逻辑 (每一帧) -----
+    function update() {
+      if (!gameActive || gameOver) {
+        // 如果游戏结束，不更新逻辑，但画面仍然绘制
+        return;
+      } 
+      
+      if (introTextTimer > 0) introTextTimer--;
+      // 1. 冷却递减
+      if (blueCooldown > 0) blueCooldown--;
+      if (redCooldown > 0) redCooldown--;
+      if (purpleCooldown > 0) purpleCooldown--;
+
+      // 2. 移动五条悟 (键盘)
+      let moveX = 0, moveY = 0;
+      if (keys['ArrowUp'] || keys['w']) moveY -= 1;
+      if (keys['ArrowDown'] || keys['s']) moveY += 1;
+      if (keys['ArrowLeft'] || keys['a']) moveX -= 1;
+      if (keys['ArrowRight'] || keys['d']) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX = (moveX / len) * gojo.speed;
+        moveY = (moveY / len) * gojo.speed;
+        gojo.x = Math.min(CW - gojo.r, Math.max(gojo.r, gojo.x + moveX));
+        gojo.y = Math.min(CH - gojo.r, Math.max(gojo.r, gojo.y + moveY));
+        gojo.facingX = moveX / Math.hypot(moveX, moveY);
+        gojo.facingY = moveY / Math.hypot(moveX, moveY);
+        gojo.walkTimer++;
+        gojo.moving = true;
+      } else {
+        gojo.moving = false;
+        gojo.walkTimer = 0;
+      }
+
+      // 3. 释放技能 (检查按键)
+      handleSkills();
+
+      // 4. 宿傩攻击 (斩击)
+      if (sukuna.hp > 0) {
+        if (sukuna.attackCooldown <= 0) {
+          spawnSlashes();
+          sukuna.attackCooldown = sukuna.attackInterval;
+        } else {
+          sukuna.attackCooldown--;
+        }
+      }
+
+      // 5. 无敌帧递减
+      if (gojo.invincibleTimer > 0) {
+        gojo.invincibleTimer--;
+      }
+      // 5.5 反转术式自动恢复
+      gojo.regenTimer++;
+      if (gojo.regenTimer >= 180 && gojo.hp < gojo.maxHp && gameActive) {
+        gojo.hp = Math.min(gojo.maxHp, gojo.hp + 4);
+        gojo.regenTimer = 0;
+        updateHpDisplay();
+      }
+      sukuna.regenTimer++;
+      if (sukuna.regenTimer >= 210 && sukuna.hp < sukuna.maxHp && gameActive) {
+        sukuna.hp = Math.min(sukuna.maxHp, sukuna.hp + 3);
+        sukuna.regenTimer = 0;
+        updateHpDisplay();
+      }
+
+      // 5.6 冷却与领域计时
+      if (gojo.teleportCooldown > 0) gojo.teleportCooldown--;
+      if (gojo.domainCooldown > 0) gojo.domainCooldown--;
+      if (gojo.domainActive) {
+        gojo.domainTimer--;
+        if (gojo.domainTimer <= 0) gojo.domainActive = false;
+      }
+      if (sukuna.domainActive) {
+        sukuna.domainTimer--;
+        if (sukuna.domainTimer <= 0) {
+          sukuna.domainActive = false;
+          sukuna.attackInterval = sukuna.phase === 2 ? 30 : 40;
+          sukuna.slashPrecision = 1.0;
+        }
+      }
+      if (gojo.domainActive && sukuna.stunnedByGojoDomain) {
+        sukuna.attackCooldown = Math.max(sukuna.attackCooldown, 2);
+      }
+      if (!gojo.domainActive && sukuna.stunnedByGojoDomain) {
+        sukuna.stunnedByGojoDomain = false;
+      }
+
+      // 5.7 宿傩领域触发（第二阶段且血量低于180）
+      if (sukuna.phase === 2 && !sukuna.domainActive && sukuna.hp <= 180 && sukuna.domainTimer <= 0) {
+        sukuna.domainActive = true;
+        sukuna.domainTimer = 240;
+        sukuna.attackInterval = 16;
+        sukuna.slashPrecision = 2.2;
+        domainRings.push({ x: sukuna.x, y: sukuna.y, r: 10, maxR: 380, life: 50, maxLife: 50, color: '#ff4d6d' });
+      }
+
+      // 宿傩领域必中斩击区域持续伤害
+      if (sukuna.domainActive && !gojo.domainActive && gojo.invincibleTimer <= 0) {
+        const inside = gojo.x > 200 && gojo.x < 680 && gojo.y > 160 && gojo.y < 460;
+        if (inside && frameCount % 24 === 0) {
+          gojo.hp -= 6;
+          gojo.invincibleTimer = 10;
+          if (gojo.hp <= 0) {
+            gojo.hp = 0;
+            gameActive = false;
+            gameOver = true;
+            winner = 'sukuna';
+          }
+          updateHpDisplay();
+        }
+      }
+
+      // 5.8 魔虚罗适应与回血
+      if (sukuna.mahoragaActive) {
+        sukuna.mahoragaHealTimer++;
+        if (sukuna.mahoragaHealTimer >= 60) {
+          sukuna.hp = Math.min(sukuna.maxHp, sukuna.hp + 8);
+          sukuna.mahoragaHealTimer = 0;
+          updateHpDisplay();
+        }
+        // 适应减伤：同一技能命中越多次，伤害越低（最低降至30%）
+        sukuna.adaptBlueMult = Math.max(0.3, 1 - sukuna.mahoragaAdapt.blue * 0.04);
+        sukuna.adaptRedMult = Math.max(0.3, 1 - sukuna.mahoragaAdapt.red * 0.04);
+        sukuna.adaptPurpleMult = Math.max(0.3, 1 - sukuna.mahoragaAdapt.purple * 0.04);
+      } else {
+        sukuna.adaptBlueMult = 1;
+        sukuna.adaptRedMult = 1;
+        sukuna.adaptPurpleMult = 1;
+      }
+
+      // 更新领域动画环生命并过滤
+      domainRings.forEach(r => r.life--);
+      domainRings = domainRings.filter(r => r.life > 0);
+
+      // 6. 更新实体生命与弹道移动
+      slashes.forEach(s => {
+        s.life--;
+        if (s.type === 'arc') {
+          s.x1 += s.vx; s.y1 += s.vy;
+          s.x2 += s.vx; s.y2 += s.vy;
+          s.cx += s.vx; s.cy += s.vy;
+        }
+      });
+      blueOrbs.forEach(o => {
+        o.life--;
+        o.x += o.vx;
+        o.y += o.vy;
+      });
+      redOrbs.forEach(o => {
+        o.life--;
+        o.x += o.vx;
+        o.y += o.vy;
+      });
+      purpleOrbs.forEach(o => {
+        o.life--;
+        o.x += o.vx;
+        o.y += o.vy;
+      });
+
+      if (sukuna.mahoragaActive) {
+        // 魔虚罗缓慢靠近五条悟
+        const mdx = gojo.x - sukuna.mahoragaX;
+        const mdy = gojo.y - sukuna.mahoragaY;
+        const mlen = Math.hypot(mdx, mdy) || 1;
+        if (mlen > 120) {
+          sukuna.mahoragaX += (mdx / mlen) * 1.2;
+          sukuna.mahoragaY += (mdy / mlen) * 1.2;
+        }
+        // 一阶段血量被打到 0 才退场并转原身（不是 <=1，避免刚召唤就转阶段）
+        if (sukuna.hp <= 0 && sukuna.phase === 1) {
+          sukuna.mahoragaActive = false;
+          sukuna.phase = 2;
+          sukuna.r = 44;
+          sukuna.attackInterval = 30;
+          sukuna.slashDamage = 14;
+          spawnBigSlash();
+          sukuna.hp = 600;
+          sukuna.maxHp = 600;
+          sukuna.deathSlashDone = false;
+          sukuna.attackCooldown = 30;
+          updateHpDisplay();
+        }
+      }
+
+      // 7. 碰撞检测：竖直瞬间斩 + 横向弧形斩 vs 五条悟
+      for (let i = slashes.length - 1; i >= 0; i--) {
+        const s = slashes[i];
+        if (s.life <= 0) {
+          slashes.splice(i, 1);
+          continue;
+        }
+        if (gojo.invincibleTimer <= 0) {
+          let hit = false;
+          if (s.type === 'vertical') {
+            // 竖直光斩：x 附近且 y 在范围内
+            if (Math.abs(gojo.x - s.x) < gojo.r + s.width * 0.5) hit = true;
+          } else {
+            const dx = s.x2 - s.x1;
+            const dy = s.y2 - s.y1;
+            const t = Math.max(0, Math.min(1,
+              ((gojo.x - s.x1) * dx + (gojo.y - s.y1) * dy) / (dx * dx + dy * dy || 1)
+            ));
+            const projX = s.x1 + t * dx;
+            const projY = s.y1 + t * dy;
+            const dist = Math.hypot(gojo.x - projX, gojo.y - projY);
+            if (dist < gojo.r + s.width * 0.5) hit = true;
+          }
+          if (hit) {
+            gojo.hp -= s.damage;
+            gojo.invincibleTimer = gojo.invincibleDuration;
+            slashes.splice(i, 1);
+            if (gojo.hp <= 0) {
+              gojo.hp = 0;
+              gameActive = false;
+              gameOver = true;
+              winner = 'sukuna';
+            }
+            updateHpDisplay();
+          }
+        }
+      }
+
+      // 7.5 巨型空间斩碰撞
+      for (let i = bigSlashes.length - 1; i >= 0; i--) {
+        const s = bigSlashes[i];
+        s.life--;
+        if (s.life <= 0) {
+          bigSlashes.splice(i, 1);
+          continue;
+        }
+        if (gojo.invincibleTimer <= 0) {
+          const dx = s.x2 - s.x1;
+          const dy = s.y2 - s.y1;
+          const t = Math.max(0, Math.min(1,
+            ((gojo.x - s.x1) * dx + (gojo.y - s.y1) * dy) / (dx * dx + dy * dy || 1)
+          ));
+          const projX = s.x1 + t * dx;
+          const projY = s.y1 + t * dy;
+          const dist = Math.hypot(gojo.x - projX, gojo.y - projY);
+          if (dist < gojo.r + s.width * 0.5) {
+            gojo.hp -= s.damage;
+            gojo.invincibleTimer = gojo.invincibleDuration;
+            if (gojo.hp <= 0) {
+              gojo.hp = 0;
+              gameActive = false;
+              gameOver = true;
+              winner = 'sukuna';
+            }
+            updateHpDisplay();
+          }
+        }
+      }
+
+      // 8. 技能攻击宿傩 (碰撞检测) 以及清理过期技能
+      // 蓝色苍 vs 宿傩
+      for (let i = blueOrbs.length - 1; i >= 0; i--) {
+        const o = blueOrbs[i];
+        if (o.life <= 0) {
+          blueOrbs.splice(i, 1);
+          continue;
+        }
+        const dist = distance(sukuna.x, sukuna.y, o.x, o.y);
+        if (dist < sukuna.r + o.radius) {
+          sukuna.hp -= o.damage * (sukuna.adaptBlueMult || 1);
+          if (sukuna.mahoragaActive) sukuna.mahoragaAdapt.blue++;
+          blueOrbs.splice(i, 1);
+          if (sukuna.hp <= 0 && sukuna.phase === 1 && !sukuna.mahoragaActive) {
+            if (!sukuna.mahoragaActive) {
+              sukuna.mahoragaActive = true;
+              sukuna.mahoragaTimer = 999999;
+              sukuna.mahoragaX = sukuna.x - 120;
+              sukuna.mahoragaY = sukuna.y;
+            }
+          } else if (sukuna.hp <= 0) {
+            sukuna.hp = 0;
+            gameActive = false;
+            gameOver = true;
+            winner = 'gojo';
+          }
+          updateHpDisplay();
+        }
+      }
+
+      // 红色赫 vs 宿傩
+      for (let i = redOrbs.length - 1; i >= 0; i--) {
+        const o = redOrbs[i];
+        if (o.life <= 0) {
+          redOrbs.splice(i, 1);
+          continue;
+        }
+        const dist = distance(sukuna.x, sukuna.y, o.x, o.y);
+        if (dist < sukuna.r + o.radius) {
+          sukuna.hp -= o.damage * (sukuna.adaptRedMult || 1);
+          if (sukuna.mahoragaActive) sukuna.mahoragaAdapt.red++;
+          redOrbs.splice(i, 1);
+          if (sukuna.hp <= 0 && sukuna.phase === 1 && !sukuna.mahoragaActive) {
+            if (!sukuna.mahoragaActive) {
+              sukuna.mahoragaActive = true;
+              sukuna.mahoragaTimer = 999999;
+              sukuna.mahoragaX = sukuna.x - 120;
+              sukuna.mahoragaY = sukuna.y;
+            }
+          } else if (sukuna.hp <= 0) {
+            sukuna.hp = 0;
+            gameActive = false;
+            gameOver = true;
+            winner = 'gojo';
+          }
+          updateHpDisplay();
+        }
+      }
+
+      // 紫色虚式茈 vs 宿傩
+      for (let i = purpleOrbs.length - 1; i >= 0; i--) {
+        const o = purpleOrbs[i];
+        if (o.life <= 0) {
+          purpleOrbs.splice(i, 1);
+          continue;
+        }
+        const dist = distance(sukuna.x, sukuna.y, o.x, o.y);
+        if (dist < sukuna.r + o.radius) {
+          sukuna.hp -= o.damage * (sukuna.adaptPurpleMult || 1);
+          if (sukuna.mahoragaActive) sukuna.mahoragaAdapt.purple++;
+          purpleOrbs.splice(i, 1);
+          if (sukuna.hp <= 0 && sukuna.phase === 1 && !sukuna.mahoragaActive) {
+            if (!sukuna.mahoragaActive) {
+              sukuna.mahoragaActive = true;
+              sukuna.mahoragaTimer = 999999;
+              sukuna.mahoragaX = sukuna.x - 120;
+              sukuna.mahoragaY = sukuna.y;
+            }
+          } else if (sukuna.hp <= 0) {
+            sukuna.hp = 0;
+            gameActive = false;
+            gameOver = true;
+            winner = 'gojo';
+          }
+          updateHpDisplay();
+        }
+      }
+      
+      // 临死空间斩（仅触发一次）
+      if (sukuna.phase === 2 && sukuna.hp > 0 && sukuna.hp <= 120 && !sukuna.deathSlashDone) {
+        sukuna.deathSlashDone = true;
+        spawnBigSlash();
+        spawnBigSlash();
+      }
+      // 如果宿傩血量归零：一阶段先召魔虚罗，魔虚罗存在时由下方转原身；二阶段才判胜
+      if (sukuna.hp <= 0) {
+        if (sukuna.phase === 1) {
+          if (!sukuna.mahoragaActive) {
+            // 刚归零：召唤魔虚罗，血量保持 0 让 6.5 下一帧负责转原身
+            sukuna.mahoragaActive = true;
+            sukuna.mahoragaTimer = 999999;
+            sukuna.mahoragaX = sukuna.x - 120;
+            sukuna.mahoragaY = sukuna.y;
+            sukuna.hp = 0;
+          }
+          // 一阶段无论是否已有魔虚罗，都不在这里判胜
+          // 转原身由 6.5 的 sukuna.hp <= 0 && phase === 1 处理
+        } else {
+          sukuna.hp = 0;
+          gameActive = false;
+          gameOver = true;
+          winner = 'gojo';
+        }
+        updateHpDisplay();
+      }
+
+      // 移除过期斩击 (已经在碰撞处理里删除, 但还有些未碰撞的过期在顶部处理)
+      // 不过我们已经在碰撞循环里判断 life <=0 移除。为保险再扫一遍
+      slashes = slashes.filter(s => s.life > 0);
+    }
+
+    // ----- 绘制画面 -----
+    function draw() {
+      ctx.clearRect(0, 0, CW, CH);
+
+      // 背景 咒术回战风格暗色
+      const grad = ctx.createRadialGradient(400, 300, 50, 400, 300, 800);
+      grad.addColorStop(0, '#0f0f1e');
+      grad.addColorStop(1, '#03030a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CW, CH);
+
+      // 灰白城市废墟场景
+      ctx.fillStyle = '#2a2a35';
+      for (let i = 0; i < 16; i++) {
+        const bx = i * 52 + (i % 3) * 10;
+        const bh = 50 + (i * 41) % 180;
+        ctx.fillRect(bx, CH - bh, 46, bh);
+      }
+      ctx.fillStyle = '#3a3a48';
+      for (let i = 0; i < 12; i++) {
+        const bx = i * 70 + 20;
+        const bh = 30 + (i * 29) % 100;
+        ctx.fillRect(bx, CH - bh, 30, bh);
+      }
+      // 破碎建筑窗
+      ctx.fillStyle = '#1c1c26';
+      for (let i = 0; i < 60; i++) {
+        const wx = (i * 37) % (CW - 40);
+        const wy = CH - 40 - (i * 23) % 140;
+        ctx.fillRect(wx, wy, 5, 7);
+      }
+      // 地面灰白光
+      const groundGrad = ctx.createLinearGradient(0, CH - 70, 0, CH);
+      groundGrad.addColorStop(0, 'rgba(180,180,200,0)');
+      groundGrad.addColorStop(1, 'rgba(120,120,140,0.55)');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, CH - 90, CW, 90);
+
+      // 绘制半弧剑气斩击
+      // 绘制竖直瞬间斩 + 横向弧形斩
+      slashes.forEach(s => {
+        const alpha = s.life / s.maxLife;
+        ctx.shadowColor = '#ff1030';
+        ctx.shadowBlur = 32;
+        if (s.type === 'vertical') {
+          const gradLine = ctx.createLinearGradient(s.x, s.y1, s.x, s.y2);
+          gradLine.addColorStop(0, `rgba(255, 80, 110, 0)`);
+          gradLine.addColorStop(0.5, `rgba(255, 80, 110, ${alpha})`);
+          gradLine.addColorStop(1, `rgba(255, 80, 110, 0)`);
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y1);
+          ctx.lineTo(s.x, s.y2);
+          ctx.strokeStyle = gradLine;
+          ctx.lineWidth = s.width;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y1);
+          ctx.lineTo(s.x, s.y2);
+          ctx.strokeStyle = `rgba(255, 240, 240, ${alpha * 0.9})`;
+          ctx.lineWidth = s.width * 0.3;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1);
+          ctx.quadraticCurveTo(s.cx, s.cy, s.x2, s.y2);
+          ctx.strokeStyle = `rgba(255, 70, 100, ${alpha})`;
+          ctx.lineWidth = s.width;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1);
+          ctx.quadraticCurveTo(s.cx, s.cy, s.x2, s.y2);
+          ctx.strokeStyle = `rgba(255, 235, 235, ${alpha * 0.85})`;
+          ctx.lineWidth = s.width * 0.3;
+          ctx.stroke();
+        }
+      });
+
+      // 绘制巨型空间斩
+      bigSlashes.forEach(s => {
+        const alpha = s.life / s.maxLife;
+        ctx.shadowColor = '#ff0040';
+        ctx.shadowBlur = 60;
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.strokeStyle = `rgba(255, 40, 90, ${alpha * 0.9})`;
+        ctx.lineWidth = s.width;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.strokeStyle = `rgba(255, 240, 240, ${alpha})`;
+        ctx.lineWidth = s.width * 0.25;
+        ctx.stroke();
+      });
+
+      // 绘制蓝色苍（大球）
+      blueOrbs.forEach(o => {
+        const alpha = o.life / o.maxLife;
+        ctx.shadowColor = '#1e90ff';
+        ctx.shadowBlur = 40;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(30, 120, 255, ${alpha * 0.55})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(120, 200, 255, ${alpha})`;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(o.x - o.vx * 0.5, o.y - o.vy * 0.5, o.radius * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 230, 255, ${alpha * 0.6})`;
+        ctx.fill();
+      });
+
+      // 绘制红色赫（小球快）
+      redOrbs.forEach(o => {
+        const alpha = o.life / o.maxLife;
+        ctx.shadowColor = '#ff4d4d';
+        ctx.shadowBlur = 35;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 60, 60, ${alpha * 0.8})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 180, 180, ${alpha})`;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      });
+
+      // 绘制紫色虚式茈（最大最快）
+      purpleOrbs.forEach(o => {
+        const alpha = o.life / o.maxLife;
+        ctx.shadowColor = '#b03cff';
+        ctx.shadowBlur = 60;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(150, 60, 255, ${alpha * 0.7})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(220, 160, 255, ${alpha})`;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.radius * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 220, 255, ${alpha * 0.8})`;
+        ctx.fill();
+      });
+
+      // 领域动画环
+      domainRings.forEach(r => {
+        const p = 1 - r.life / r.maxLife;
+        const rad = r.r + (r.maxR - r.r) * p;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = 1 - p;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+
+      // 宿傩伏魔御厨子领域（血色獠牙房子 + 前方红色斩击区域）
+      if (sukuna.domainActive) {
+        const bx = 160, by = 90, bw = 520, bh = 420;
+        ctx.shadowColor = '#ff0033';
+        ctx.shadowBlur = 60;
+        ctx.strokeStyle = 'rgba(255, 40, 70, 0.9)';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = 'rgba(90, 0, 25, 0.28)';
+        ctx.fillRect(bx, by, bw, bh);
+        // 屋顶獠牙
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + bw / 2, by - 70);
+        ctx.lineTo(bx + bw, by);
+        ctx.stroke();
+        for (let k = 0; k < 9; k++) {
+          const tx = bx + 30 + k * 58;
+          ctx.beginPath();
+          ctx.moveTo(tx, by);
+          ctx.lineTo(tx + 12, by - 30);
+          ctx.lineTo(tx + 24, by);
+          ctx.strokeStyle = 'rgba(255, 80, 100, 0.9)';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+        // 宿傩站在血色房子上
+        ctx.beginPath();
+        ctx.arc(sukuna.x, sukuna.y - 10, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff2a4a';
+        ctx.fill();
+        // 前方必中红色斩击区域
+        ctx.fillStyle = 'rgba(255, 30, 60, 0.10)';
+        ctx.fillRect(bx + 40, by + 70, bw - 80, bh - 110);
+        for (let k = 0; k < 10; k++) {
+          const sx = bx + 60 + (k * 47 + frameCount * 5) % (bw - 120);
+          ctx.beginPath();
+          ctx.moveTo(sx, by + 80);
+          ctx.lineTo(sx + 20, by + bh - 50);
+          ctx.strokeStyle = `rgba(255, 50, 80, ${0.15 + 0.25 * Math.sin(frameCount * 0.25 + k)})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // 五条无量空处领域（大型黑洞+白色圆环+流星雨星空）
+      if (gojo.domainActive) {
+        ctx.shadowColor = '#a0e0ff';
+        ctx.shadowBlur = 70;
+        // 黑洞
+        ctx.beginPath();
+        ctx.arc(gojo.x, gojo.y, 130, 0, Math.PI * 2);
+        ctx.fillStyle = '#050510';
+        ctx.fill();
+        // 白色圆环
+        ctx.beginPath();
+        ctx.arc(gojo.x, gojo.y, 150, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(240, 250, 255, 0.95)';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(gojo.x, gojo.y, 168, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(170, 220, 255, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // 流星雨星空
+        for (let k = 0; k < 26; k++) {
+          const a = (frameCount * 0.03 + k * 0.7) % (Math.PI * 2);
+          const rad = 190 + (k * 23) % 120;
+          const px = gojo.x + Math.cos(a) * rad;
+          const py = gojo.y + Math.sin(a) * rad;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - Math.cos(a) * 18, py - Math.sin(a) * 18);
+          ctx.strokeStyle = 'rgba(220, 245, 255, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        }
+        // 宿傩僵住标记
+        ctx.font = 'bold 16px monospace';
+        ctx.fillStyle = '#bfe4ff';
+        ctx.textAlign = 'center';
+        ctx.fillText('无量空处·僵直', sukuna.x, sukuna.y - 110);
+      }
+
+      // 绘制宿傩 (两阶段，参考立绘)
+      ctx.shadowBlur = 35;
+      ctx.shadowColor = sukuna.phase === 1 ? '#5a2a44' : '#b3002d';
+      // 宿傩腿部
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 14, sukuna.y + 24);
+      ctx.lineTo(sukuna.x - 18, sukuna.y + 46);
+      ctx.moveTo(sukuna.x + 14, sukuna.y + 24);
+      ctx.lineTo(sukuna.x + 18, sukuna.y + 46);
+      ctx.strokeStyle = sukuna.phase === 1 ? '#3a2a48' : '#4a1a28';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      // 宽肩躯干
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 40, sukuna.y + 26);
+      ctx.quadraticCurveTo(sukuna.x - 50, sukuna.y - 8, sukuna.x - 30, sukuna.y - 26);
+      ctx.lineTo(sukuna.x + 30, sukuna.y - 26);
+      ctx.quadraticCurveTo(sukuna.x + 50, sukuna.y - 8, sukuna.x + 40, sukuna.y + 26);
+      ctx.closePath();
+      ctx.fillStyle = sukuna.phase === 1 ? '#241a2c' : '#35101e';
+      ctx.fill();
+      ctx.strokeStyle = sukuna.phase === 1 ? '#8a4a6a' : '#ff3860';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      // 脖颈与头部
+      ctx.beginPath();
+      ctx.ellipse(sukuna.x, sukuna.y - 26, 20, 24, 0, 0, Math.PI * 2);
+      ctx.fillStyle = sukuna.phase === 1 ? '#2d2038' : '#3d1525';
+      ctx.fill();
+      ctx.stroke();
+      // 尖发
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 20, sukuna.y - 40);
+      ctx.lineTo(sukuna.x - 34, sukuna.y - 68);
+      ctx.lineTo(sukuna.x - 12, sukuna.y - 48);
+      ctx.lineTo(sukuna.x - 4, sukuna.y - 76);
+      ctx.lineTo(sukuna.x + 4, sukuna.y - 48);
+      ctx.lineTo(sukuna.x + 18, sukuna.y - 72);
+      ctx.lineTo(sukuna.x + 22, sukuna.y - 42);
+      ctx.closePath();
+      ctx.fillStyle = sukuna.phase === 1 ? '#1a1422' : '#2a0a12';
+      ctx.fill();
+      // 红瞳
+      ctx.beginPath();
+      ctx.arc(sukuna.x - 9, sukuna.y - 30, 5, 0, Math.PI * 2);
+      ctx.arc(sukuna.x + 9, sukuna.y - 30, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff2a2a';
+      ctx.fill();
+      // 额头咒纹
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 6, sukuna.y - 44);
+      ctx.lineTo(sukuna.x + 6, sukuna.y - 44);
+      ctx.strokeStyle = '#aa1020';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 胸口纹路
+      ctx.beginPath();
+      ctx.arc(sukuna.x, sukuna.y + 6, 16, 0.15, Math.PI - 0.15);
+      ctx.strokeStyle = sukuna.phase === 1 ? '#6a2a4a' : '#aa1020';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 12, sukuna.y + 2);
+      ctx.lineTo(sukuna.x + 12, sukuna.y + 2);
+      ctx.stroke();
+      // 四臂
+      ctx.beginPath();
+      ctx.moveTo(sukuna.x - 32, sukuna.y + 2);
+      ctx.lineTo(sukuna.x - 52, sukuna.y - 10);
+      ctx.moveTo(sukuna.x + 32, sukuna.y + 2);
+      ctx.lineTo(sukuna.x + 52, sukuna.y - 10);
+      ctx.moveTo(sukuna.x - 28, sukuna.y + 14);
+      ctx.lineTo(sukuna.x - 46, sukuna.y + 22);
+      ctx.moveTo(sukuna.x + 28, sukuna.y + 14);
+      ctx.lineTo(sukuna.x + 46, sukuna.y + 22);
+      ctx.strokeStyle = sukuna.phase === 1 ? '#8a4a6a' : '#ff3860';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // 宿傩领域时周围血焰
+      if (sukuna.domainActive) {
+        ctx.beginPath();
+        ctx.arc(sukuna.x, sukuna.y, sukuna.r + 14 + Math.sin(frameCount * 0.2) * 5, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 40, 80, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // 魔虚罗（白色巨躯+法轮+胸口纹，参考图）
+      if (sukuna.mahoragaActive) {
+        const mx = sukuna.mahoragaX, my = sukuna.mahoragaY;
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = '#d8d8ff';
+        // 躯干
+        ctx.beginPath();
+        ctx.ellipse(mx, my + 8, 34, 46, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8e8f0';
+        ctx.fill();
+        ctx.strokeStyle = '#b0b0cc';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        // 胸肌/腹肌线条
+        ctx.beginPath();
+        ctx.arc(mx - 12, my + 4, 14, 0, Math.PI * 2);
+        ctx.arc(mx + 12, my + 4, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#d0d0e0';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(mx, my + 12); ctx.lineTo(mx, my + 40);
+        ctx.moveTo(mx - 20, my + 20); ctx.lineTo(mx + 20, my + 20);
+        ctx.moveTo(mx - 16, my + 30); ctx.lineTo(mx + 16, my + 30);
+        ctx.strokeStyle = '#b0b0cc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // 魔虚罗腿部
+        ctx.beginPath();
+        ctx.moveTo(mx - 14, my + 40);
+        ctx.lineTo(mx - 18, my + 64);
+        ctx.moveTo(mx + 14, my + 40);
+        ctx.lineTo(mx + 18, my + 64);
+        ctx.strokeStyle = '#b0b0cc';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        // 头部
+        ctx.beginPath();
+        ctx.arc(mx, my - 34, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#f0f0ff';
+        ctx.fill();
+        ctx.stroke();
+        // 眼
+        ctx.beginPath();
+        ctx.arc(mx - 8, my - 36, 4, 0, Math.PI * 2);
+        ctx.arc(mx + 8, my - 36, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffdd66';
+        ctx.fill();
+        // 头部羽翼（参考图大型羽翼）
+        ctx.beginPath();
+        ctx.moveTo(mx - 16, my - 44);
+        ctx.quadraticCurveTo(mx - 46, my - 66, mx - 40, my - 44);
+        ctx.lineTo(mx - 26, my - 38);
+        ctx.moveTo(mx + 16, my - 44);
+        ctx.quadraticCurveTo(mx + 46, my - 66, mx + 40, my - 44);
+        ctx.lineTo(mx + 26, my - 38);
+        ctx.strokeStyle = '#c8c8e0';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        // 胸口法轮纹（八握剑异戒神将魔虚罗轮）
+        ctx.beginPath();
+        ctx.arc(mx, my + 16, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffd966';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4;
+          ctx.moveTo(mx, my + 16);
+          ctx.lineTo(mx + Math.cos(a) * 16, my + 16 + Math.sin(a) * 16);
+        }
+        ctx.stroke();
+        // 适应指示
+        ctx.font = '10px monospace';
+        ctx.fillStyle = '#ffe4a0';
+        ctx.textAlign = 'center';
+        ctx.fillText(`适应 苍${sukuna.mahoragaAdapt.blue} 赫${sukuna.mahoragaAdapt.red} 茈${sukuna.mahoragaAdapt.purple}`, mx, my - 80);
+      }
+
+      // 宿傩血量条
+      ctx.shadowBlur = 0;
+      const hpPercent = sukuna.hp / sukuna.maxHp;
+      ctx.fillStyle = '#3a1a1a';
+      ctx.fillRect(sukuna.x - 55, sukuna.y - 82, 110, 13);
+      ctx.fillStyle = sukuna.phase === 1 ? '#c86a8a' : '#ff3b5c';
+      ctx.fillRect(sukuna.x - 55, sukuna.y - 82, 110 * hpPercent, 13);
+      ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = '#ddd';
+      ctx.textAlign = 'center';
+      ctx.fillText(sukuna.phase === 1 ? '十影惠' : '原身', sukuna.x, sukuna.y - 94);
+
+      // 绘制五条悟 (玩家，参考立绘)
+      ctx.shadowBlur = 38;
+      ctx.shadowColor = '#6a4eff';
+      // 五条悟腿部（行走动画）
+      const legSwing = gojo.moving ? Math.sin(gojo.walkTimer * 0.4) * 6 : 0;
+      ctx.beginPath();
+      ctx.moveTo(gojo.x - 8, gojo.y + 18);
+      ctx.lineTo(gojo.x - 10 - legSwing, gojo.y + 34);
+      ctx.moveTo(gojo.x + 8, gojo.y + 18);
+      ctx.lineTo(gojo.x + 10 + legSwing, gojo.y + 34);
+      ctx.strokeStyle = '#2a2440';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      // 靴子
+      ctx.beginPath();
+      ctx.arc(gojo.x - 10 - legSwing, gojo.y + 35, 4, 0, Math.PI * 2);
+      ctx.arc(gojo.x + 10 + legSwing, gojo.y + 35, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a1630';
+      ctx.fill();
+      // 无下限光环
+      ctx.beginPath();
+      ctx.arc(gojo.x, gojo.y, gojo.r + 8, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(180, 200, 255, 0.9)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // 黑衣躯干（高领风衣感）
+      ctx.beginPath();
+      ctx.moveTo(gojo.x - 20, gojo.y + 20);
+      ctx.quadraticCurveTo(gojo.x - 28, gojo.y - 4, gojo.x - 16, gojo.y - 18);
+      ctx.lineTo(gojo.x + 16, gojo.y - 18);
+      ctx.quadraticCurveTo(gojo.x + 28, gojo.y - 4, gojo.x + 20, gojo.y + 20);
+      ctx.closePath();
+      ctx.fillStyle = '#131120';
+      ctx.fill();
+      ctx.strokeStyle = '#9f8eff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // 高领
+      ctx.beginPath();
+      ctx.arc(gojo.x, gojo.y - 6, 18, 0.15, Math.PI - 0.15);
+      ctx.strokeStyle = '#2e2848';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // 白发（蓬松多撮，参考立绘）
+      ctx.beginPath();
+      ctx.arc(gojo.x, gojo.y - 20, 19, 0, Math.PI * 2);
+      ctx.fillStyle = '#f0f0ff';
+      ctx.fill();
+      ctx.strokeStyle = '#c0c0ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const hairSpikes = [
+        [-18, -28, -30, -50], [-10, -32, -14, -56], [0, -32, 0, -58],
+        [10, -32, 14, -56], [18, -28, 30, -50], [22, -18, 36, -30],
+        [-22, -18, -36, -30]
+      ];
+      ctx.beginPath();
+      for (const p of hairSpikes) {
+        ctx.moveTo(gojo.x + p[0], gojo.y + p[1]);
+        ctx.lineTo(gojo.x + p[2], gojo.y + p[3]);
+      }
+      ctx.strokeStyle = '#e8e8ff';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      // 六眼（蓝瞳）
+      ctx.beginPath();
+      ctx.arc(gojo.x - 7, gojo.y - 22, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#00e0ff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(gojo.x + 7, gojo.y - 22, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(gojo.x - 9, gojo.y - 24, 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(gojo.x + 5, gojo.y - 24, 2, 0, Math.PI * 2);
+      ctx.fill();
+      // 嘴角
+      ctx.beginPath();
+      ctx.arc(gojo.x, gojo.y - 12, 7, 0.2, Math.PI - 0.2);
+      ctx.strokeStyle = '#b0b0d0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 五条血量条
+      const gojoHpPercent = gojo.hp / gojo.maxHp;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1a2a3a';
+      ctx.fillRect(gojo.x - 50, gojo.y - 68, 100, 10);
+      ctx.fillStyle = '#4ac7ff';
+      ctx.fillRect(gojo.x - 50, gojo.y - 68, 100 * gojoHpPercent, 10);
+
+      // 无敌闪烁效果 (如果无敌)
+      if (gojo.invincibleTimer > 0 && gameActive) {
+        ctx.beginPath();
+        ctx.arc(gojo.x, gojo.y, gojo.r + 8, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.5 + 0.3 * Math.sin(frameCount * 0.5)})`;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      // 重置阴影
+      ctx.shadowBlur = 0;
+
+      // 开场台词
+      if (introTextTimer > 0 && !gameOver) {
+        const alpha = Math.min(1, introTextTimer / 40);
+        ctx.font = 'bold 32px "Arial Black", "Hiragino Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#6a4eff';
+        ctx.fillStyle = `rgba(220, 220, 255, ${alpha})`;
+        ctx.fillText(introText, 400, 90);
+        ctx.shadowBlur = 0;
+      }
+
+      // 游戏结束画面
+      if (gameOver) {
+        ctx.textAlign = 'center';
+        ctx.shadowBlur = 30;
+        if (winner === 'gojo') {
+          ctx.font = 'bold 46px "Arial Black", "Hiragino Sans", sans-serif';
+          ctx.fillStyle = '#b7aaff';
+          ctx.shadowColor = '#6a4eff';
+          ctx.fillText('也就是说：是五条悟赢了。', 400, 220);
+          ctx.font = 'bold 28px "Arial", "Hiragino Sans", sans-serif';
+          ctx.fillStyle = '#d8d0ff';
+          ctx.shadowColor = '#6a4eff';
+          ctx.fillText('最强的战绩，铭刻于新宿！', 400, 290);
+        } else {
+          ctx.font = 'bold 46px "Arial Black", "Hiragino Sans", sans-serif';
+          ctx.fillStyle = '#ff6b6b';
+          ctx.shadowColor = '#b3002d';
+          ctx.fillText('我大概一辈子都不会忘记你的，五条悟。', 400, 220);
+        }
+        ctx.font = '22px Arial';
+        ctx.fillStyle = '#ddd';
+        ctx.shadowBlur = 0;
+        ctx.fillText('点击「战斗再开」继续', 400, 380);
+      }
+
+      // 冷却指示器 (简易显示在角落)
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ccc';
+      if (!gameOver) {
+        ctx.fillText(`J苍: ${blueCooldown > 0 ? '❄️' : '✅'}  Shift瞬移: ${gojo.teleportCooldown > 0 ? '❄️' : '✅'}`, 30, 40);
+        ctx.fillText(`K赫: ${redCooldown > 0 ? '❄️' : '✅'}  U无量空处: ${gojo.domainCooldown > 0 ? '❄️' : '✅'}`, 30, 65);
+        ctx.fillText(`L虚式茈: ${purpleCooldown > 0 ? '❄️' : '✅'}  阶段:${sukuna.phase === 1 ? '十影惠' : '原身'}`, 30, 90);
+      }
+    }
+
+    // ----- 游戏主循环 -----
+    function gameLoop() {
+      if (gameActive && !gameOver) {
+        update();
+      }
+      draw();
+      frameCount++;
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ----- 事件监听 -----
+    window.addEventListener('keydown', (e) => {
+      // 防止页面滚动/快捷键
+      if (e.key === ' ' || e.key === 'Shift' || e.key.startsWith('Arrow') || ['w','a','s','d','j','k','l','u'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'arrowup' || key === 'w') keys.ArrowUp = true;
+      if (key === 'arrowdown' || key === 's') keys.ArrowDown = true;
+      if (key === 'arrowleft' || key === 'a') keys.ArrowLeft = true;
+      if (key === 'arrowright' || key === 'd') keys.ArrowRight = true;
+      if (key === 'j') keys['j'] = true;
+      if (key === 'k') keys['k'] = true;
+      if (key === 'l' || key === ' ') keys['l'] = true;
+      if (e.key === 'Shift') keys['shift'] = true;
+      if (key === 'u') keys['u'] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === 'arrowup' || key === 'w') keys.ArrowUp = false;
+      if (key === 'arrowdown' || key === 's') keys.ArrowDown = false;
+      if (key === 'arrowleft' || key === 'a') keys.ArrowLeft = false;
+      if (key === 'arrowright' || key === 'd') keys.ArrowRight = false;
+      if (key === 'j') keys['j'] = false;
+      if (key === 'k') keys['k'] = false;
+      if (key === 'l' || key === ' ') keys['l'] = false;
+      if (e.key === 'Shift') keys['shift'] = false;
+      if (key === 'u') keys['u'] = false;
+    });
+
+    // 防止失去焦点时按键卡住
+    window.addEventListener('blur', () => {
+      for (let k in keys) keys[k] = false;
+    });
+    // 虚拟按键开关与绑定
+    const virtualControls = document.getElementById('virtualControls');
+    const touchQuery = window.matchMedia('(pointer: coarse)');
+    function updateVirtualControlsVisibility() {
+      const isTouch = touchQuery.matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      const isSmallScreen = window.innerWidth <= 900 || window.innerHeight <= 600;
+      if (isTouch && isSmallScreen) {
+        virtualControls.classList.add('active');
+      } else {
+        virtualControls.classList.remove('active');
+      }
+    }
+    updateVirtualControlsVisibility();
+    touchQuery.addEventListener('change', updateVirtualControlsVisibility);
+
+    // 绑定触控按钮到 keys
+    virtualControls.querySelectorAll('button[data-key]').forEach(btn => {
+      const key = btn.dataset.key;
+      const press = (e) => {
+        e.preventDefault();
+        if (key === 'w') keys.ArrowUp = true;
+        else if (key === 's') keys.ArrowDown = true;
+        else if (key === 'a') keys.ArrowLeft = true;
+        else if (key === 'd') keys.ArrowRight = true;
+        else keys[key] = true;
+      };
+      const release = (e) => {
+        e.preventDefault();
+        if (key === 'w') keys.ArrowUp = false;
+        else if (key === 's') keys.ArrowDown = false;
+        else if (key === 'a') keys.ArrowLeft = false;
+        else if (key === 'd') keys.ArrowRight = false;
+        else keys[key] = false;
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+    // 重启按钮
+    document.getElementById('restartButton').addEventListener('click', () => {
+      resetGame();
+    });
+
+    // 初始化
+    resetGame();
+    // 启动游戏循环
+    gameLoop();
+  })();
+</script>
+</body>
+</html>
