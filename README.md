@@ -1,1 +1,1 @@
-# -
+Indie Web Game Collection
